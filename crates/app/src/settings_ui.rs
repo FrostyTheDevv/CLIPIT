@@ -938,6 +938,7 @@ impl App {
         }
     }
 
+    #[allow(clippy::disallowed_methods)]
     fn voice_group(&mut self, ui: &mut egui::Ui, f: &Filter) {
         let problem = self.voice.problem.lock().unwrap().clone();
         let commands = self.settings.voice_commands.lines().map(str::trim).filter(|line| !line.is_empty()).collect::<Vec<_>>();
