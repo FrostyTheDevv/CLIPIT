@@ -110,7 +110,9 @@ case "$cef_build" in
 esac
 cef_tarball="$work/$cef_build.tar.bz2"
 if [ ! -f "$cef_tarball" ] || ! echo "$cef_sha1  $cef_tarball" | sha1sum -c --status; then
-    curl -fsSL "https://cef-builds.spotifycdn.com/${cef_build//+/%2B}.tar.bz2" -o "$cef_tarball"
+    cef_url="https://cef-builds.spotifycdn.com/$cef_build.tar.bz2"
+    echo "downloading CEF from $cef_url"
+    curl -fL --retry 3 --retry-all-errors "$cef_url" -o "$cef_tarball"
     echo "$cef_sha1  $cef_tarball" | sha1sum -c --status || { echo "CEF download has the wrong checksum" >&2; exit 1; }
 fi
 rm -rf "$work/$cef_build" "$work/web-engine"
