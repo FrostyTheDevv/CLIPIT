@@ -27,8 +27,8 @@ cd "$root"
 # encoder needs NVIDIA's driver 610 or newer, and GTX 10-series cards never
 # get past 580. 8.1's headers (SDK 13.0) need 570.
 ffmpeg_build="ffmpeg-n8.1.3-27-g8dca1586f4-linux64-gpl-shared-8.1"
-ffmpeg_url="https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-30-13-01/$ffmpeg_build.tar.xz"
-ffmpeg_sha256="bf4a4655c74faca6c6890ee68d2d61af54b1145efdb46d617cb26046f73eabf5"
+ffmpeg_url="https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/$ffmpeg_build.tar.xz"
+ffmpeg_sha256="202fe67679a0860b155817a0907ffcc5c1ea82e186acaa21cb87d307f54fd59a"
 
 name="CLIPIT-linux-x64"
 work="target/release-package"
