@@ -1,0 +1,12 @@
+CLIPIT downloads the Vosk English small model on first use of voice commands.
+
+Model: vosk-model-small-en-us-0.15
+Publisher: Alpha Cephei
+Source: https://alphacephei.com/vosk/models
+Download: https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+SHA-256: 30F26242C4EB449F948E42CB302DD7A686CB29A3423A8367F99FF41780942498
+License: Apache License, Version 2.0 (see LICENSE-APACHE-2.0.txt).
+
+The model is downloaded directly from its publisher, verified against the
+checksum above, and kept on the local computer. Microphone audio is processed
+locally and is not sent to the publisher.

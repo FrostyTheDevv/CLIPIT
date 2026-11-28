@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=CLIPIT
+GenericName=Game Clip Recorder
+Comment=Keep a replay buffer ready and save game clips with a hotkey
+Exec=clipit
+Icon=io.clipit.CLIPIT
+Terminal=false
+Categories=AudioVideo;Video;Recorder;
+Keywords=clip;replay;record;screen;capture;game;
+StartupWMClass=io.clipit.CLIPIT
+SingleMainWindow=true
+X-KDE-Wayland-Interfaces=zkde_screencast_unstable_v1,org_kde_plasma_window_management
