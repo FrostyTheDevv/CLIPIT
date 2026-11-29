@@ -17,6 +17,9 @@ const MODEL_URL: &str = "https://alphacephei.com/vosk/models/vosk-model-small-en
 const MODEL_SHA256: &str = "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498";
 const MODEL_NAME: &str = "vosk-model-small-en-us-0.15";
 const MODEL_RATE: u32 = 16_000;
+const UNKNOWN_TOKEN: &str = "[unk]";
+const MAX_COMMAND_WORDS: usize = 12;
+const UNKNOWN_COST: f32 = 0.0;
 
 enum Cmd {
     Listen(Option<(String, Vec<String>)>),
@@ -114,6 +117,22 @@ fn normalized(text: &str) -> String {
     text.chars().filter(|c| c.is_alphanumeric() || c.is_whitespace()).flat_map(char::to_lowercase).collect::<String>().split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+fn commands_with_unknown(commands: &[String]) -> Vec<String> {
+    let mut grammar = commands.to_vec();
+    for words in 1..=MAX_COMMAND_WORDS {
+        grammar.push(std::iter::repeat_n(UNKNOWN_TOKEN, words).collect::<Vec<_>>().join(" "));
+    }
+    grammar
+}
+
+fn is_configured_command(transcript: &str, commands: &[String]) -> bool {
+    if transcript.split_whitespace().any(|word| word == UNKNOWN_TOKEN) {
+        return false;
+    }
+    let transcript = normalized(transcript);
+    commands.iter().any(|command| command == &transcript)
+}
+
 fn run(
     rx: Receiver<Cmd>,
     heard: Sender<bool>,
@@ -185,12 +204,17 @@ fn run_listening(
 
 fn build_listener<'a>(model: &'a Model, live: &LiveAudio, collect: Arc<AtomicBool>, mic: String, commands: Vec<String>) -> Result<Listening<'a>, String> {
     let mut warnings = Vec::new();
-    model.grammar_graph(&commands, None, utter::recognizer::DEFAULT_MAX_GRAPH_STATES, |warning| warnings.push(warning))
+    let grammar = commands_with_unknown(&commands);
+    model.grammar_graph(&grammar, Some(UNKNOWN_COST), utter::recognizer::DEFAULT_MAX_GRAPH_STATES, |warning| warnings.push(warning))
         .map_err(|error| format!("Voice command list isn't supported by the offline model: {error}"))?;
     if !warnings.is_empty() {
         return Err("Some command words are not in the offline English model. Use common English words.".into());
     }
-    let recognizer = Recognizer::new(model, MODEL_RATE as f32, &commands)
+    let options = utter::recognizer::RecognizerOptions {
+        unknown_cost: Some(UNKNOWN_COST),
+        ..Default::default()
+    };
+    let recognizer = Recognizer::with_options(model, MODEL_RATE as f32, &grammar, &options)
         .map_err(|error| format!("Voice command list isn't supported by the offline model: {error}"))?;
     let (sound_tx, sound_rx) = channel();
     live.channel(&mic).set_tap(Some(sound_tx));
@@ -298,8 +322,7 @@ impl Listening<'_> {
         if !step.endpoint { return false; }
         let transcript = serde_json::from_str::<serde_json::Value>(self.recognizer.result())
             .ok().and_then(|json| json.get("text")?.as_str().map(str::to_owned)).unwrap_or_default();
-        let transcript = normalized(&transcript);
-        if !self.commands.iter().any(|command| command == &transcript) || self.clock - self.snippet_at < 1.0 {
+        if !is_configured_command(&transcript, &self.commands) || self.clock - self.snippet_at < 1.0 {
             return false;
         }
         eprintln!("voice: recognized configured clip command");
@@ -329,7 +352,7 @@ impl Listening<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{normalized, parse_commands};
+    use super::{MAX_COMMAND_WORDS, commands_with_unknown, is_configured_command, normalized, parse_commands};
 
     #[test]
     fn parses_multiple_commands_and_ignores_duplicates() {
@@ -339,5 +362,18 @@ mod tests {
     #[test]
     fn normalizes_transcripts_for_exact_command_matching() {
         assert_eq!(normalized("Jarvis, clip that!"), "jarvis clip that");
+        let commands = parse_commands("Jarvis clip that\nClip this");
+        assert!(is_configured_command("Jarvis, clip that!", &commands));
+        assert!(!is_configured_command("could you clip this part", &commands));
+        assert!(!is_configured_command("[unk]", &commands));
+    }
+
+    #[test]
+    fn grammar_has_an_out_of_list_path() {
+        let commands = parse_commands("Jarvis clip that\nClip this");
+        let grammar = commands_with_unknown(&commands);
+        assert_eq!(grammar.get(commands.len()).map(String::as_str), Some("[unk]"));
+        assert_eq!(grammar.last().map(String::as_str), Some("[unk] [unk] [unk] [unk] [unk] [unk] [unk] [unk] [unk] [unk] [unk] [unk]"));
+        assert_eq!(grammar.len(), commands.len() + MAX_COMMAND_WORDS);
     }
 }

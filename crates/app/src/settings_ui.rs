@@ -943,11 +943,13 @@ impl App {
         let problem = self.voice.problem.lock().unwrap().clone();
         let commands = self.settings.voice_commands.lines().map(str::trim).filter(|line| !line.is_empty()).collect::<Vec<_>>();
         let display_command = commands.first().copied().unwrap_or("your configured command");
-        let tip = "Enter one complete spoken command per line, using short English phrases (up to 12 words) supported by the offline model. CLIPIT listens for these exact phrases locally while the replay buffer or a recording is active. The first use downloads the model; microphone audio is not sent to a service.";
+        let has_short_command = commands.iter().any(|command| command.split_whitespace().count() < 3);
+        let tip = "Enter one complete spoken command per line, using distinctive English phrases (up to 12 words) supported by the offline model. Very short or common phrases can match ordinary conversation because the small offline recognizer uses a constrained phrase list. CLIPIT listens locally while the replay buffer or a recording is active. The first use downloads the model; microphone audio is not sent to a service.";
         let note = if self.settings.voice_clip {
             match (problem, self.voice_mic().is_none()) {
                 (Some(p), _) => format!("Can't listen: {p}"),
                 (None, true) => "Add a microphone on the Sources page to use it".to_owned(),
+                (None, false) if has_short_command => "Short phrase detected; use a distinctive phrase with three or more words to reduce false clips".to_owned(),
                 _ => format!("Say “{display_command}”"),
             }
         } else {
@@ -958,7 +960,7 @@ impl App {
         ui_kit::list(ui, "voice", |l| {
             if f.shows(&["voice phrase", "wake phrase", "hey jarvis", "voice command", "custom phrase", "speech", "voice"]) {
                 l.row(Row::new("Voice commands").tip("Voice commands", tip).note("One phrase per line; up to 32"), |ui| {
-                    ui.add(egui::TextEdit::multiline(&mut self.settings.voice_commands).desired_width(250.0).desired_rows(3).hint_text("Jarvis clip that\nClip this"));
+                    ui.add(egui::TextEdit::multiline(&mut self.settings.voice_commands).desired_width(250.0).desired_rows(3).hint_text("Jarvis clip that"));
                 });
             }
             if f.shows(&["save by voice", "speech", "command", "voice"]) {
