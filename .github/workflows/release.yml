@@ -98,6 +98,14 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      # Pinned media tools and OBS hooks are reused across application versions.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            target/release-package/ffmpeg-9.0.2.zip
+            target/obs-download/OBS-Studio-32.2.2-Windows-x64.zip
+          key: windows-tools-ffmpeg-60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba-obs-4D6E40E3AB155F56B30DE517380566A206D74B63CDF5AD49AA596924768F97E
+
       # Same version as the velopack crate in crates/app/Cargo.toml.
       - run: dotnet tool install -g vpk --version 1.2.161
 
@@ -128,6 +136,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
 
       - uses: Swatinem/rust-cache@v2
+
+      # CEF is pinned and independent of the app version. Reusing the stripped,
+      # compressed engine avoids downloading, unpacking and recompressing ~1.5 GB.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            target/release-package/CLIPIT-web-engine-linux-x64-156.0.26+g8ea0c73+chromium-156.0.8078.88.tar.xz
+            target/release-package/CLIPIT-web-engine-linux-x64-156.0.26+g8ea0c73+chromium-156.0.8078.88.tar.xz.sha256
+          key: linux-cef-cacfbb7d7261fea682fb67c108de7e4347519ff7
 
       # Packaging as main has it (what's bundled, how), for an older tag too.
       - run: git fetch --depth=1 origin main && git show FETCH_HEAD:scripts/release-linux.sh > scripts/release-linux.sh && chmod +x scripts/release-linux.sh
@@ -216,11 +233,10 @@ jobs:
       - run: npm ci
         if: inputs.tag == ''
 
-      # Tags the commit the builds used and publishes Releases/*. Checks the
-      # version is still the one built (verifyReleaseCmd); semantic-release
-      # also refuses if main moved on meanwhile — run the workflow again then.
-      - run: git checkout -B main && npx semantic-release
+      # semantic-release's notes ref push is rejected by GitHub for new refs.
+      # The dry-run above already selected the version; publish those exact
+      # build artifacts and attach the generated notes directly through GitHub.
+      - run: gh release create "v${{ needs.version.outputs.version }}" --target "${{ needs.version.outputs.ref }}" --generate-notes Releases/*
         if: inputs.tag == ''
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          EXPECT_VERSION: ${{ needs.version.outputs.version }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

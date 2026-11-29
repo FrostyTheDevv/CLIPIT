@@ -108,6 +108,13 @@ case "$cef_build" in
     "cef_binary_$cef_version+"*) ;;
     *) echo "the app speaks CEF $cef_version, but this script packs $cef_build" >&2; exit 1 ;;
 esac
+engine_name="CLIPIT-web-engine-linux-x64-$cef_version.tar.xz"
+cached_engine="$work/$engine_name"
+if [ -f "$cached_engine" ] && [ -f "$cached_engine.sha256" ] && (cd "$work" && sha256sum -c "$engine_name.sha256" --status); then
+    cp "$cached_engine" "$cached_engine.sha256" "$out/"
+    echo "reused cached $out/$engine_name"
+    exit 0
+fi
 cef_tarball="$work/$cef_build.tar.bz2"
 if [ ! -f "$cef_tarball" ] || ! echo "$cef_sha1  $cef_tarball" | sha1sum -c --status; then
     cef_url="https://cef-builds.spotifycdn.com/$cef_build.tar.bz2"
@@ -127,7 +134,7 @@ cp "$cef/LICENSE.txt" "$engine/CEF-LICENSE.txt"
 cp "$cef/CREDITS.html" "$engine/CREDITS.html"
 strip --strip-all "$engine/libcef.so"
 rm -rf "$cef"
-engine_name="CLIPIT-web-engine-linux-x64-$cef_version.tar.xz"
 tar -C "$engine" -cf - . | xz -9 -T0 > "$out/$engine_name"
 (cd "$out" && sha256sum "$engine_name" > "$engine_name.sha256")
+cp "$out/$engine_name" "$out/$engine_name.sha256" "$work/"
 echo "built $out/$engine_name"
