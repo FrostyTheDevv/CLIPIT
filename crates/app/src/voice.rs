@@ -369,6 +369,22 @@ mod tests {
     }
 
     #[test]
+    fn rejects_commands_embedded_in_conversation_or_unknown_speech() {
+        let commands = parse_commands("clip that\njarvis clip this");
+        for transcript in [
+            "could you clip that part please",
+            "[unk] clip that",
+            "[unk] [unk] clip that",
+            "clip that [unk]",
+            "jarvis [unk] clip this",
+        ] {
+            assert!(!is_configured_command(transcript, &commands), "accepted {transcript:?}");
+        }
+        assert!(is_configured_command("Clip that!", &commands));
+        assert!(is_configured_command("Jarvis, clip this!", &commands));
+    }
+
+    #[test]
     fn grammar_has_an_out_of_list_path() {
         let commands = parse_commands("Jarvis clip that\nClip this");
         let grammar = commands_with_unknown(&commands);
