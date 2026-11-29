@@ -858,7 +858,7 @@ impl App {
         #[cfg(not(target_os = "macos"))]
         let setup_open = false;
         // This private fork must not replace itself with an upstream CLIPIT release.
-        let updater = update::Updater::new(ctx.clone(), false);
+        let updater = update::Updater::new(ctx.clone(), settings.auto_update);
         let (tray_tx, tray_rx) = std::sync::mpsc::channel();
         // Controls come in on the same port as later launches.
         let control = control::Control::new(ctx.clone(), std::sync::Arc::new(quick_save.clone()), live_audio.clone());
@@ -2112,7 +2112,7 @@ impl App {
         self.quick_save.arm_marking(marking);
         let shot = (capture::SCREENSHOTS && self.recording_shortcut.is_none() && self.demo.is_none()).then(|| self.shot_armed());
         self.quick_save.arm_screenshot(shot);
-        self.updater.set_auto(false);
+        self.updater.set_auto(self.settings.auto_update);
         self.pump_renders();
         self.pump_mp3s();
         self.import_dropped(ctx);

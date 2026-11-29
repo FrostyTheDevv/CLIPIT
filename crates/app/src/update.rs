@@ -177,6 +177,10 @@ impl Updater {
         self.shared.lock().unwrap().status.clone()
     }
 
+    pub fn available(&self) -> bool {
+        self.check_now.is_some()
+    }
+
     /// The version running, as the installer knows it.
     pub fn version(&self) -> String {
         #[cfg(windows)]

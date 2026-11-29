@@ -1030,10 +1030,27 @@ impl App {
     /// defaults, last.
     fn about_group(&mut self, ui: &mut egui::Ui, f: &Filter) {
         let idle = self.rec_state.idle();
+        let mut check_updates = false;
         ui_kit::list(ui, "about", |l| {
             if f.shows(&["update", "version", "what's new"]) {
                 let version = format!("CLIPIT {}", env!("CARGO_PKG_VERSION"));
                 l.row(Row::new(&version).note("CLIPIT is based on HasteClip and released under GPL-3.0-or-later."), |_| {});
+                let update_note = match self.updater.status() {
+                    crate::update::Status::Unavailable => "This copy cannot update itself; download the latest version from GitHub Releases".to_owned(),
+                    crate::update::Status::Idle => "Updates have not been checked yet".to_owned(),
+                    crate::update::Status::Checking => "Checking for updates".to_owned(),
+                    crate::update::Status::Downloading(progress) => format!("Downloading update: {progress}%"),
+                    crate::update::Status::UpToDate => "You're up to date".to_owned(),
+                    crate::update::Status::Ready(version) => format!("Version {version} is ready; it installs when CLIPIT closes"),
+                    crate::update::Status::Failed(problem) => problem,
+                };
+                let update_available = self.updater.available();
+                l.row(Row::new("Updates").note(update_note), |ui| {
+                    check_updates = Btn::ghost("Check now").small().enabled(update_available).show(ui).clicked();
+                });
+                l.row(Row::new("Automatic updates").note("Checks in the background and installs downloaded updates when CLIPIT closes"), |ui| {
+                    ui.add_enabled_ui(update_available, |ui| ui_kit::switch(ui, &mut self.settings.auto_update));
+                });
             }
             // The copyright notice the GPL asks copies to keep showing.
             if f.shows(&["license", "licence", "about", "source code", "copyright", "open source"]) {
@@ -1052,6 +1069,10 @@ impl App {
                 });
             }
         });
+        if check_updates {
+            self.updater.check();
+        }
+        self.updater.set_auto(self.settings.auto_update);
     }
 
     /// The clip length: type any length (digits fill the clock: "230" is 2:30)
