@@ -133,6 +133,14 @@ fn is_configured_command(transcript: &str, commands: &[String]) -> bool {
     commands.iter().any(|command| command == &transcript)
 }
 
+fn recognized_text(result: &str) -> Option<String> {
+    serde_json::from_str::<serde_json::Value>(result)
+        .ok()?
+        .get("text")?
+        .as_str()
+        .map(str::to_owned)
+}
+
 fn run(
     rx: Receiver<Cmd>,
     heard: Sender<bool>,
@@ -320,8 +328,7 @@ impl Listening<'_> {
         }
         let Ok(step) = self.recognizer.accept_f32(&input) else { return false };
         if !step.endpoint { return false; }
-        let transcript = serde_json::from_str::<serde_json::Value>(self.recognizer.result())
-            .ok().and_then(|json| json.get("text")?.as_str().map(str::to_owned)).unwrap_or_default();
+        let Some(transcript) = recognized_text(self.recognizer.result()) else { return false };
         if !is_configured_command(&transcript, &self.commands) || self.clock - self.snippet_at < 1.0 {
             return false;
         }
@@ -352,7 +359,7 @@ impl Listening<'_> {
 
 #[cfg(test)]
 mod tests {
-    use super::{MAX_COMMAND_WORDS, commands_with_unknown, is_configured_command, normalized, parse_commands};
+    use super::{MAX_COMMAND_WORDS, commands_with_unknown, is_configured_command, normalized, parse_commands, recognized_text};
 
     #[test]
     fn parses_multiple_commands_and_ignores_duplicates() {
@@ -382,6 +389,13 @@ mod tests {
         }
         assert!(is_configured_command("Clip that!", &commands));
         assert!(is_configured_command("Jarvis, clip this!", &commands));
+    }
+
+    #[test]
+    fn only_reads_a_text_transcript_from_a_valid_result() {
+        assert_eq!(recognized_text(r#"{"text":"Jarvis, clip that!"}"#).as_deref(), Some("Jarvis, clip that!"));
+        assert_eq!(recognized_text(r#"{"text":7}"#), None);
+        assert_eq!(recognized_text("not json"), None);
     }
 
     #[test]
