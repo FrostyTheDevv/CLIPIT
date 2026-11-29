@@ -216,6 +216,7 @@ impl Channel {
         self.programs.lock().unwrap_or_else(std::sync::PoisonError::into_inner).clone()
     }
 
+    #[cfg(any(target_os = "linux", windows))]
     pub(crate) fn set_programs(&self, programs: Vec<Program>) {
         *self.programs.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = programs;
     }

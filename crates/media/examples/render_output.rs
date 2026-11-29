@@ -15,7 +15,7 @@ fn main() -> anyhow::Result<()> {
         edit.end = e;
     }
     edit.output = media::Output { height: opt(2), fps: opt(3), video_kbps: opt(4), max_mb: opt(5), mix_only: a.get(6).is_some_and(|s| s == "1"), blend_fps: opt(7), blend_shape: if a.get(8).is_some_and(|s| s == "soft") { media::BlendShape::Soft } else { media::BlendShape::Even }, crop: None };
-    if let Some(c) = std::env::var("CROP").ok() {
+    if let Ok(c) = std::env::var("CROP") {
         let n: Vec<u32> = c.split(':').filter_map(|s| s.parse().ok()).collect();
         if let [w, h, x, y] = n[..] {
             edit.output.crop = Some(media::Crop { x, y, w, h });

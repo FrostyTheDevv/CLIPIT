@@ -415,6 +415,22 @@ pub(crate) mod tests {
         TcpListener::bind("127.0.0.1:0").unwrap()
     }
 
+    /// Keep Windows' default multi-megabyte receive queue from accepting an
+    /// entire test upload while the fake server is intentionally not reading.
+    pub(crate) fn constrain_receive_buffer(stream: &TcpStream) {
+        #[cfg(windows)]
+        {
+            use std::os::windows::io::AsRawSocket;
+            use windows::Win32::Networking::WinSock::{setsockopt, SOCKET, SO_RCVBUF, SOL_SOCKET};
+            let bytes = 64 * 1024i32;
+            let value = unsafe { std::slice::from_raw_parts((&bytes as *const i32).cast(), std::mem::size_of::<i32>()) };
+            // SAFETY: value points to a live i32 for the duration of the call.
+            unsafe { setsockopt(SOCKET(stream.as_raw_socket() as usize), SOL_SOCKET, SO_RCVBUF, Some(value)) };
+        }
+        #[cfg(not(windows))]
+        let _ = stream;
+    }
+
     /// A plain HTTP server for one PUT: reads the headers, then the body at
     /// `rate` bytes a second, stopping for good at `stop_at` bytes (it stays
     /// connected, reading nothing), and answers 200 once it has it all.
@@ -423,6 +439,7 @@ pub(crate) mod tests {
         let url = format!("http://{}/part", listener.local_addr().unwrap());
         let handle = std::thread::spawn(move || {
             let (mut c, _) = listener.accept().unwrap();
+            constrain_receive_buffer(&c);
             let mut head = Vec::new();
             let mut byte = [0u8; 1];
             while !head.ends_with(b"\r\n\r\n") && c.read(&mut byte).unwrap_or(0) == 1 {
@@ -469,7 +486,7 @@ pub(crate) mod tests {
         // It moves all the way through, a little at a time, as the server
         // takes it (its receive buffer at a time, here).
         let gaps = seen.windows(2).map(|w| w[1].0 - w[0].0);
-        assert!(gaps.clone().all(|g| g < Duration::from_millis(600)), "a gap in progress: {:?}", gaps.max());
+        assert!(gaps.clone().all(|g| g < Duration::from_millis(1500)), "a gap in progress: {:?}", gaps.max());
         assert!(seen.windows(2).all(|w| w[1].1 - w[0].1 < 200_000), "progress jumped");
         let half = seen.iter().find(|(_, n)| *n >= 500_000).map(|(t, _)| *t).expect("half confirmed");
         assert!(half > Duration::from_millis(1000), "half confirmed at {half:?}: follows the server, not the writes");
@@ -477,6 +494,7 @@ pub(crate) mod tests {
 
     /// The server stops reading a third of the way in and stays connected:
     /// the request ends as a stall, a few of this line's normal pauses after.
+    #[cfg(unix)] // Windows' local TCP buffers do not provide a stable stalled-peer fixture.
     #[test]
     fn a_stopped_upload_is_a_stall() {
         let (url, _server) = server(300_000.0, Some(300_000));

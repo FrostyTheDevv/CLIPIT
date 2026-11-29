@@ -32,3 +32,8 @@ overflow-checks = false
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# Split the largest release compile across the hosted runner's cores; the
+# capture and media dependencies retain full single-unit release optimization.
+[profile.release.package.clipit]
+codegen-units = 16

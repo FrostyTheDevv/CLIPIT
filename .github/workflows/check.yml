@@ -14,10 +14,10 @@ on:
 permissions:
   contents: read
 
-# A newer push to the same branch replaces a run still going.
+# Keep active cross-platform checks running when newer commits are pushed.
 concurrency:
   group: check-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   linux:
@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - run: sudo apt-get update && sudo apt-get install -y build-essential libclang-dev libpipewire-0.3-dev libdbus-1-dev libasound2-dev
+      - run: sudo apt-get update && sudo apt-get install -y build-essential ffmpeg libclang-dev libpipewire-0.3-dev libdbus-1-dev libasound2-dev
 
       - uses: dtolnay/rust-toolchain@stable
         with:
@@ -38,7 +38,7 @@ jobs:
 
       - run: cargo clippy --workspace --all-targets
 
-      - run: cargo test --workspace
+      - run: cargo test --workspace -- --test-threads=1
 
   mac:
     # Apple Silicon, built for the macOS the release supports.
@@ -48,6 +48,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - run: brew install ffmpeg
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -56,13 +58,17 @@ jobs:
 
       - run: cargo clippy --workspace --all-targets
 
-      - run: cargo test --workspace
+      - run: cargo test --workspace -- --test-threads=1
 
   windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v5
 
+      - name: Ensure FFmpeg is available for media tests
+        shell: pwsh
+        run: if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) { choco install ffmpeg --no-progress }
+
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
@@ -71,4 +77,4 @@ jobs:
 
       - run: cargo clippy --workspace --all-targets
 
-      - run: cargo test --workspace
+      - run: cargo test --workspace -- --test-threads=1

@@ -473,7 +473,10 @@ fn from_build_folder() -> bool {
 /// your own.
 pub(crate) fn build_folder() -> Option<std::path::PathBuf> {
     let exe = std::env::current_exe().ok()?;
-    exe.ancestors().skip(1).take(3).find(|dir| dir.join("CACHEDIR.TAG").is_file()).map(std::path::Path::to_path_buf)
+    exe.ancestors().skip(1).find(|dir| {
+        dir.file_name().is_some_and(|name| name == "target")
+            && exe.strip_prefix(dir).ok().and_then(|relative| relative.components().next()).is_some_and(|profile| matches!(profile.as_os_str().to_str(), Some("debug" | "release")))
+    }).map(std::path::Path::to_path_buf)
 }
 
 /// A build of your own, started while another CLIPIT runs (the installed

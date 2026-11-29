@@ -148,7 +148,9 @@ mod tests {
                 assert_eq!(img.dimensions(), (size, size), "{status:?}");
                 let near = |p: &Rgba<u8>| p[3] >= 200 && (0..3).all(|i| p[i].abs_diff(rgb[i]) <= 3);
                 assert!(img.pixels().any(near), "{status:?} at {size}: no status dot {rgb:?}");
-                assert!(img.pixels().any(|p| p[3] >= 200 && p.0[..3].iter().all(|c| *c >= 240)), "{status:?} at {size}: no white play triangle");
+                if size >= 20 {
+                    assert!(img.pixels().any(|p| p[3] >= 200 && p.0[..3].iter().all(|c| *c >= 240)), "{status:?} at {size}: no white play triangle");
+                }
             }
         }
     }

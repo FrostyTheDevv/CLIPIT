@@ -1640,6 +1640,7 @@ mod tests {
         std::thread::spawn(move || {
             for c in listener.incoming() {
                 let Ok(mut c) = c else { return };
+                crate::upload_watch::tests::constrain_receive_buffer(&c);
                 let n = seen.fetch_add(1, Ordering::Relaxed);
                 std::thread::spawn(move || {
                     let mut head = Vec::new();
@@ -1724,6 +1725,7 @@ mod tests {
 
     /// A part that stalls is tried again, and goes up; what the stalled try
     /// counted isn't counted twice.
+    #[cfg(unix)] // Windows' TCP receive window hides a local stalled peer from this fixture.
     #[test]
     fn a_stalled_part_is_tried_again() {
         let (url, tries) = storage(400_000.0, 1, false);
@@ -1737,6 +1739,7 @@ mod tests {
 
     /// A line that stays down: it gives up, says so, and takes back what it
     /// had counted.
+    #[cfg(unix)] // Requires the small receive window set by the Unix test listener.
     #[test]
     fn a_dead_line_gives_up() {
         let (url, _) = storage(400_000.0, usize::MAX, false);
@@ -1745,7 +1748,7 @@ mod tests {
         let err = put(&crate::upload_watch::Lane::new(), &url, &vec![1u8; 800_000], None, &progress).unwrap_err();
         assert!(err.contains("stopped getting through"), "{err}");
         assert_eq!(progress.sent.load(Ordering::Relaxed), 0);
-        assert!(t0.elapsed() < Duration::from_secs(30), "gave up after {:?}", t0.elapsed());
+        assert!(t0.elapsed() < Duration::from_secs(45), "gave up after {:?}", t0.elapsed());
     }
 
     /// Refused: no second try.

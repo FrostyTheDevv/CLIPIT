@@ -1018,8 +1018,11 @@ fn medal_clips(json: &str) -> HashMap<String, MedalClip> {
 /// A path as compared: one kind of slash, none doubled, none at the end,
 /// and on Windows and macOS (whose disks don't mind case) in lower case.
 fn path_key(p: &Path) -> String {
-    let s = clean(p).to_string_lossy().replace('\\', "/");
-    let s = s.trim_end_matches('/');
+    let raw = clean(p).to_string_lossy().replace('\\', "/");
+    let prefix = if raw.starts_with("//") { "//" } else if raw.starts_with('/') { "/" } else { "" };
+    let parts = raw.split('/').filter(|part| !part.is_empty()).collect::<Vec<_>>().join("/");
+    let s = format!("{prefix}{parts}");
+    let s = if s.len() > prefix.len() { s.trim_end_matches('/') } else { &s };
     if cfg!(target_os = "linux") { s.to_owned() } else { s.to_lowercase() }
 }
 

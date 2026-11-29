@@ -1067,7 +1067,7 @@ impl App {
         }
         // `HASTECLIP_DEMO_COLLECTION=<name>` shows a collection; `…_NEW` adds
         // the "New collection" dialog.
-        if let Some(name) = std::env::var("HASTECLIP_DEMO_COLLECTION").ok() {
+        if let Ok(name) = std::env::var("HASTECLIP_DEMO_COLLECTION") {
             if let Some(c) = app.collections.list().iter().find(|c| c.name == name) {
                 app.library_filter = library::Filter::Collection(c.id.clone());
             }

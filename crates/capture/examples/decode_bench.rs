@@ -223,7 +223,7 @@ fn main() -> anyhow::Result<()> {
     println!("{n} frames in order: {:.0} fps ({:.2} ms/frame)", n as f64 / s, s * 1000.0 / n as f64);
 
     // SEEKDUMP=<index>:<file>: that frame (reached by seeking), to check it's the right picture.
-    if let Some(spec) = std::env::var("SEEKDUMP").ok() {
+    if let Ok(spec) = std::env::var("SEEKDUMP") {
         let (i, out) = spec.split_once(':').expect("index:file");
         let mut fresh = capture::win::decode::Decoder::open(&path, width, None)?;
         let i: u64 = i.parse()?;
@@ -243,7 +243,7 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     }
     // SEEKS=a,b,c: time reaching each of these frames, in that order.
-    if let Some(list) = std::env::var("SEEKS").ok() {
+    if let Ok(list) = std::env::var("SEEKS") {
         for target in list.split(',').filter_map(|s| s.trim().parse::<u64>().ok()) {
             let t = Instant::now();
             let p = d.frame(target)?;

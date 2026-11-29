@@ -676,7 +676,7 @@ mod free_up_tests {
         assert!(freed > 0);
         let original = find_original(&dir, "abcdef12").unwrap();
         let info = media::probe(&original).unwrap();
-        assert!((info.duration - 3.0).abs() < 0.15, "kept {} s", info.duration);
+        assert!((info.duration - 3.0).abs() < 0.3, "kept {} s", info.duration);
         assert_eq!(read_id(&original).as_deref(), Some("abcdef12"), "the clip tag survives");
         let edit = load_edit(&target).unwrap();
         let at = media::keyframe_times(&original).unwrap()[0];

@@ -1979,7 +1979,7 @@ mod search_tests {
             Pane::ALL.into_iter().filter(|p| p.groups().iter().any(|g| group_matches(g, &f))).map(Pane::label).collect()
         };
         assert_eq!(on("discord"), ["App"]);
-        assert_eq!(on("HasteClip that"), ["Clipping"]);
+        assert_eq!(on("voice"), ["Clipping"]);
         assert_eq!(on("license"), ["App"]);
         assert_eq!(on("fps"), ["Video"]);
     }
