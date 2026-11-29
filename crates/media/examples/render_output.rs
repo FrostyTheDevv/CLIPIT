@@ -8,11 +8,15 @@ fn main() -> anyhow::Result<()> {
     let src = std::path::PathBuf::from(&a[0]);
     let info = media::probe(&src)?;
     let mut edit = media::Edit::new(&info);
-    if let Some(s) = std::env::var("START").ok().and_then(|s| s.parse().ok()) {
-        edit.start = s;
+    if let Ok(value) = std::env::var("START")
+        && let Ok(start) = value.parse()
+    {
+        edit.start = start;
     }
-    if let Some(e) = std::env::var("END").ok().and_then(|s| s.parse().ok()) {
-        edit.end = e;
+    if let Ok(value) = std::env::var("END")
+        && let Ok(end) = value.parse()
+    {
+        edit.end = end;
     }
     edit.output = media::Output { height: opt(2), fps: opt(3), video_kbps: opt(4), max_mb: opt(5), mix_only: a.get(6).is_some_and(|s| s == "1"), blend_fps: opt(7), blend_shape: if a.get(8).is_some_and(|s| s == "soft") { media::BlendShape::Soft } else { media::BlendShape::Even }, crop: None };
     if let Ok(c) = std::env::var("CROP") {
